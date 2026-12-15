@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% block body %}
+<a class="back" href="/" onclick="if(history.length>1){history.back();return false}">← 목록</a>
+<article class="detail" data-id="{{ j.id }}">
+<div class="card">
+<div class="row"><span class="badge mil-{{ a.mil }}">병특 {{ a.mil }}</span>
+{% for t in a.types %}<span class="badge">{{ '산업기능요원' if t == '산기요' else '전문연구요원' }}</span>{% endfor %}
+{% if a.kind %}<span class="badge">{{ a.kind }}</span>{% endif %}
+<span class="badge">{{ j.source }}</span>{% if j.deadline %}<span class="badge">{{ j.deadline }}</span>{% endif %}</div>
+<h1 class="jt">{{ j.title }}</h1>
+<div class="sub">{{ j.company }} · {{ j.location or '근무지 미기재' }} · {{ j.career }}</div>
+<div class="actions"><a class="go" href="{{ j.url }}" target="_blank" rel="noopener">원문 사이트에서 보기 ↗</a>
+<button type="button" id="star" class="pill {{ 'on' if mark == 'star' }}">★ 관심</button></div>
+</div>
+<div class="card doc">{{ body or '본문을 가져오지 못했어요. 원문 사이트에서 확인해 주세요.' }}</div>
+<div class="cta-bar"><a class="go" href="{{ j.url }}" target="_blank" rel="noopener">원문 사이트에서 보기 · {{ j.source }} ↗</a></div>
+</article>
+<script>
+const star=document.getElementById('star'), id=document.querySelector('.detail').dataset.id;
+star.onclick=async()=>{const on=!star.classList.contains('on'), f=new FormData(); f.set('id',id); f.set('m',on?'star':'');
+  await fetch('/mark',{method:'POST',body:f}); star.classList.toggle('on',on)};
+</script>
+{% endblock %}

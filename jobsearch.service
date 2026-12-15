@@ -1,0 +1,17 @@
+# 설치: User/경로를 본인 환경에 맞게 고친 뒤  sudo cp jobsearch.service /etc/systemd/system/ && sudo systemctl enable --now jobsearch
+[Unit]
+Description=JobSearch
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=pi
+WorkingDirectory=/home/pi/JobSearch
+Environment=TZ=Asia/Seoul
+# 127.0.0.1 로만 열고, 외부 공개는 Tailscale Funnel 이 프록시한다
+ExecStart=/home/pi/JobSearch/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

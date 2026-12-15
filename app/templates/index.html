@@ -1,0 +1,75 @@
+{% extends "base.html" %}{% block body %}
+<div class="head"><h1>공고</h1>
+<form method="post" action="/crawl"><button class="ghost" {{ 'disabled' if running }}>{{ '크롤링 중…' if running else '지금 크롤링' }}</button></form></div>
+<div class="toolbar">
+<div class="seg slide" id="mil"><i class="thumb"></i>
+<button type="button" data-v="">전체</button><button type="button" data-v="sure">확정·가능</button><button type="button" data-v="확정">확정</button><button type="button" data-v="가능">가능</button><button type="button" data-v="미확인">미확인</button></div>
+<div class="seg slide" id="type"><i class="thumb"></i>
+<button type="button" data-v="">산기요+전문연</button><button type="button" data-v="산기요">산업기능요원</button><button type="button" data-v="전문연">전문연구요원</button></div>
+<button type="button" class="pill" id="star">★ 관심</button>
+<span class="grow"></span>
+<select id="sort"><option value="new">최신순</option><option value="sure">병특 확실순</option><option value="name">회사명순</option></select>
+<span class="count"><b id="n">{{ jobs|length }}</b>건</span></div>
+<div id="list">
+{% for j in jobs %}
+<article class="card job" data-id="{{ j.id }}" data-mil="{{ j.mil }}" data-src="{{ j.source }}"
+ data-star="{{ 1 if j.mark == 'star' else 0 }}" data-types="{{ j.types|join(' ') }}" data-ts="{{ j.first_seen|int }}" data-rank="{{ {'확정':0,'가능':1}.get(j.mil, 2) }}" data-company="{{ j.company }}" data-ckey="{{ j.ckey }}">
+<div class="top"><div class="ttl"><a class="tl" href="/job/{{ j.id|urlencode }}"><b>{{ j.title }}</b></a>{% if j.first_seen > fresh %}<span class="badge new">NEW</span>{% endif %}</div>
+<div class="acts"><button type="button" data-m="star" title="관심" class="ico {{ 'on' if j.mark == 'star' }}">★</button>
+<button type="button" data-m="hide" title="숨기기" class="ico">✕</button></div></div>
+<div class="sub">{{ j.company }} · {{ j.location or '근무지 미기재' }} · {{ j.career }}</div>
+<div class="row"><span class="badge mil-{{ j.mil }}">병특 {{ j.mil }}</span>
+{% for t in j.types %}<span class="badge">{{ '산업기능요원' if t == '산기요' else '전문연구요원' }}</span>{% endfor %}
+{% if j.kind %}<span class="badge">{{ j.kind }}</span>{% endif %}
+{% if j.loc == '미확인' %}<span class="badge">근무지 미확인</span>{% endif %}
+<span class="badge">{{ j.source }}</span>{% if j.deadline %}<span class="badge">{{ j.deadline }}</span>{% endif %}</div>
+{% if j.ev_html %}<p class="ev">“…{{ j.ev_html }}…”</p>{% endif %}
+</article>
+{% endfor %}</div>
+<p class="empty" id="empty" hidden>조건에 맞는 공고가 없어요.<br>필터를 바꾸거나 “지금 크롤링”을 눌러 보세요.</p>
+<script>
+const $=s=>document.querySelector(s), list=$('#list'), cards=[...list.children], K='jobsearch.filters.v2';
+const S=Object.assign({mil:'',type:'',star:false,sort:'new'},JSON.parse(localStorage.getItem(K)||'{}'));
+$('#star').classList.toggle('on',S.star); $('#sort').value=S.sort;
+function seg(el,key){  // 알약이 미끄러지는 선택 버튼
+  const btns=[...el.querySelectorAll('button')], th=el.querySelector('.thumb');
+  const set=(anim)=>{const b=btns.find(b=>b.dataset.v===S[key])||btns[0];
+    btns.forEach(x=>x.classList.toggle('on',x===b)); th.style.transition=anim?'':'none';
+    th.style.width=b.offsetWidth+'px'; th.style.transform='translateX('+b.offsetLeft+'px)';
+    if(anim) b.scrollIntoView({inline:'center',block:'nearest',behavior:'smooth'});};
+  btns.forEach(b=>b.onclick=()=>{S[key]=b.dataset.v;set(true);apply()});
+  set(false); addEventListener('resize',()=>set(false)); (document.fonts&&document.fonts.ready||Promise.resolve()).then(()=>set(false));
+}
+function apply(){
+  S.star=$('#star').classList.contains('on'); S.sort=$('#sort').value;
+  localStorage.setItem(K,JSON.stringify(S));
+  const by={new:(a,b)=>b.dataset.ts-a.dataset.ts, sure:(a,b)=>a.dataset.rank-b.dataset.rank||b.dataset.ts-a.dataset.ts,
+            name:(a,b)=>a.dataset.company.localeCompare(b.dataset.company,'ko')};
+  const vis=c=>{const d=c.dataset;
+    return (S.mil===''||(S.mil==='sure'?d.mil!=='미확인':d.mil===S.mil))&&(!S.type||(' '+d.types+' ').includes(' '+S.type+' '))&&(!S.star||d.star==='1')};
+  const sorted=[...cards].sort(by[S.sort]), shown=sorted.filter(vis);
+  // 같은 회사 공고는 붙여서 보여준다: 보이는 카드를 회사별로 묶고, 묶음 안/묶음끼리 모두 선택한 정렬을 따른다
+  const groups=new Map();
+  shown.forEach(c=>{const k=c.dataset.ckey; if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(c)});
+  const order=[...groups.values()].sort((a,b)=>by[S.sort](a[0],b[0])).flat(), n=order.length;
+  order.forEach((c,i)=>{list.append(c); if(c.hidden){c.style.animationDelay=Math.min(i,8)*30+'ms';c.classList.remove('in');void c.offsetWidth;c.classList.add('in')} c.hidden=false});
+  sorted.filter(c=>!vis(c)).forEach(c=>{list.append(c);c.hidden=true});
+  $('#n').textContent=n; $('#empty').hidden=n>0;
+}
+$('#sort').onchange=apply;
+$('#star').onclick=e=>{e.currentTarget.classList.toggle('on');apply()};
+seg($('#mil'),'mil'); seg($('#type'),'type');
+list.addEventListener('click',async e=>{
+  const c=e.target.closest('.card'); if(!c) return;
+  const b=e.target.closest('button[data-m]');
+  if(b){
+    const m=b.dataset.m==='star'&&c.dataset.star==='1'?'':b.dataset.m, f=new FormData(); f.set('id',c.dataset.id); f.set('m',m);
+    await fetch('/mark',{method:'POST',body:f});
+    if(m==='hide'){c.remove();cards.splice(cards.indexOf(c),1)} else {c.dataset.star=m==='star'?1:0;c.querySelector('[data-m=star]').classList.toggle('on',m==='star')}
+    return apply();
+  }
+  if(!e.target.closest('a,button')) c.querySelector('a.tl').click();  // 카드 어디를 눌러도 상세 페이지로
+});
+apply();
+</script>
+{% endblock %}

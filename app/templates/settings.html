@@ -1,0 +1,36 @@
+{% extends "base.html" %}{% block body %}
+<h1>설정</h1>
+{% if saved %}<p class="ok">저장했어요. 목록에 바로 반영돼요.</p>{% endif %}
+{% if mailed %}<p class="{{ 'ok' if mailed == 'ok' else 'err' }}">{{ '테스트 메일을 보냈어요' if mailed == 'ok' else mailed }}</p>{% endif %}
+<form method="post" class="card set">
+{% macro chips(name, label, hint, items) %}
+<div class="field"><label>{{ label }}</label><small>{{ hint }}</small>
+<div class="chipbox" data-name="{{ name }}">{% for i in items %}<span class="chip">{{ i }}<i>×</i></span>{% endfor %}<input placeholder="입력 후 Enter"></div>
+<textarea hidden name="{{ name }}">{{ items|join('\n') }}</textarea></div>
+{% endmacro %}
+{{ chips('job_keywords', '직무 키워드', '제목·기술 태그에 하나라도 있으면 표시', c.job_keywords) }}
+{{ chips('exclude_keywords', '제외 키워드', '하나라도 있으면 숨김', c.exclude_keywords) }}
+{{ chips('military_terms', '병역특례 문구', '제목·본문에서 검색. “불가/없음” 같은 부정 표현이 붙으면 자동 제외돼요', c.military_terms) }}
+{{ chips('allowed_locations', '허용 근무지', '주소에 포함되면 통과 (예: 서울, 구리)', c.allowed_locations) }}
+<div class="field"><label>요원 형태</label>
+<div class="seg">{% for v, t in [('all','전체'),('보충역','보충역'),('현역','현역')] %}<label class="segopt"><input type="radio" name="allowed_kind" value="{{ v }}" {{ 'checked' if c.allowed_kind == v }}><span>{{ t }}</span></label>{% endfor %}</div>
+<small>공고에 명시된 형태가 다르면 숨겨요. 명시가 없으면 그대로 보여요.</small></div>
+<label class="chk"><input type="checkbox" name="include_unknown_military" {{ 'checked' if c.include_unknown_military }}> 병특 문구가 없는 공고도 표시 (미확인)</label>
+<label class="chk"><input type="checkbox" name="include_unknown_location" {{ 'checked' if c.include_unknown_location }}> 근무지 불명·재택 공고도 표시</label>
+<div class="field"><label>수신 이메일</label><input type="email" name="email" value="{{ c.email }}" placeholder="you@example.com"></div>
+<label class="chk"><input type="checkbox" name="email_on" {{ 'checked' if c.email_on }}> 새 공고 메일 받기 (매일 낮 12시 크롤링 후)</label>
+<button>저장</button></form>
+<form method="post" action="/testmail"><button class="ghost">테스트 메일 보내기</button></form>
+<p class="note">정보처리(SW) 분야 산업기능요원은 본인의 관련 자격·전공·경력 요건이 필요해요. 이 도구는 공고만 걸러 주니, 지원 자격은 병무청(병역일터) 안내로 꼭 확인하세요.</p>
+<script>
+document.querySelectorAll('.chipbox').forEach(box=>{
+  const ta=box.parentElement.querySelector('textarea'), inp=box.querySelector('input');
+  const sync=()=>ta.value=[...box.querySelectorAll('.chip')].map(c=>c.firstChild.textContent.trim()).join('\n');
+  box.addEventListener('click',e=>{if(e.target.tagName==='I'){e.target.parentElement.remove();sync()}else inp.focus()});
+  const add=()=>{const v=inp.value.trim();if(!v)return;const s=document.createElement('span');s.className='chip';s.append(v);
+    s.insertAdjacentHTML('beforeend','<i>×</i>');box.insertBefore(s,inp);inp.value='';sync()};
+  inp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===','){e.preventDefault();add()}else if(e.key==='Backspace'&&!inp.value){const l=box.querySelectorAll('.chip');if(l.length){l[l.length-1].remove();sync()}}});
+  inp.addEventListener('blur',add);
+});
+</script>
+{% endblock %}

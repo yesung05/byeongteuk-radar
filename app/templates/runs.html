@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% block body %}
+<div class="head"><h1>크롤링 기록</h1>
+<form method="post" action="/crawl"><button class="ghost" {{ 'disabled' if running }}>{{ '실행 중…' if running else '지금 크롤링' }}</button></form></div>
+<div class="card">{% for r in runs %}<div class="run"><span>{{ r.ts|int|datetimeformat }}</span><b>{{ r.source }}</b>
+<span>{{ r.n }}건</span>{% if r.error %}<span class="err">{{ r.error }}</span>{% endif %}</div>
+{% else %}<p class="empty">아직 기록이 없어요.</p>{% endfor %}</div>
+<p class="note">매일 낮 12:00(KST)에 자동 실행돼요. 사이트 하나가 끝날 때마다 기록이 남아요.</p>{% endblock %}

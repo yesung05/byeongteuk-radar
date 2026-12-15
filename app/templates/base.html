@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+{% if running %}<meta http-equiv="refresh" content="5">{% endif %}
+<title>JobSearch</title>
+<link rel="stylesheet" href="/static/app.css"></head><body>
+{% if request.url.path != '/login' %}
+<header><div class="bar"><a class="logo" href="/">JobSearch</a>
+<nav><a href="/" class="{{ 'on' if request.url.path == '/' }}">공고</a><a href="/runs" class="{{ 'on' if request.url.path == '/runs' }}">기록</a><a href="/settings" class="{{ 'on' if request.url.path == '/settings' }}">설정</a></nav></div></header>
+{% endif %}
+<main>
+{% if running %}<div class="banner"><span class="spin"></span>크롤링 중 · {{ state.cur or '준비' }} ({{ state.i }}/{{ total_sources }}) — 약 10분 걸려요. 이 화면은 5초마다 자동으로 갱신돼요.</div>{% endif %}
+{% block body %}{% endblock %}</main></body></html>

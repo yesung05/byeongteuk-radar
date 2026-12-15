@@ -1,0 +1,10 @@
+# 개인 설정·비밀번호·수집 데이터는 절대 올리지 않는다
+.env
+*.db
+*.db-journal
+
+# 파이썬/도구 산출물
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
